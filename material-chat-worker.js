@@ -3,7 +3,7 @@ import { CONDITIONS, LEVELS, LEVEL_LABELS } from './warmth-conditions.js';
 
 // Keep aligned with the model call used in Research One.
 const MODEL = 'qwen3.7-max-2026-06-08';
-const PLATFORM_VERSION = 'r2-material-chat-v1.0';
+const PLATFORM_VERSION = 'r2-material-chat-v1.1-session-row-export';
 const now = () => Date.now();
 const out = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json; charset=utf-8' }
@@ -119,14 +119,27 @@ function exportCsv(conversations, messages) {
     if (!byConversation.has(message.conversation_id)) byConversation.set(message.conversation_id, []);
     byConversation.get(message.conversation_id).push(message);
   }
-  const rows = [['conversation_id', 'title', 'warmth_level', 'conversation_created_at', 'message_index', 'role', 'content', 'message_created_at', 'latency_ms']];
+  const rows = [['会话ID', '对话名称', '温暖水平', '平台版本', '会话创建时间', '最后更新时间', '对话轮数', '消息总数', '用户消息数', 'AI消息数', 'AI总响应时长_ms', '完整对话']];
   for (const conversation of conversations) {
     const ownMessages = byConversation.get(conversation.id) || [];
-    ownMessages.forEach((message, index) => rows.push([
-      conversation.id, conversation.title, conversation.warmth_level,
-      new Date(conversation.created_at).toISOString(), index + 1, message.role, message.content,
-      new Date(message.created_at).toISOString(), message.latency_ms || ''
-    ]));
+    const userCount = ownMessages.filter(message => message.role === 'user').length;
+    const assistantMessages = ownMessages.filter(message => message.role === 'assistant');
+    const totalLatency = assistantMessages.reduce((sum, message) => sum + Number(message.latency_ms || 0), 0);
+    const lastActivity = ownMessages.at(-1)?.created_at || conversation.updated_at || conversation.created_at;
+    rows.push([
+      conversation.id,
+      conversation.title,
+      conversation.warmth_level,
+      conversation.platform_version || PLATFORM_VERSION,
+      new Date(conversation.created_at).toISOString(),
+      new Date(lastActivity).toISOString(),
+      userCount,
+      ownMessages.length,
+      userCount,
+      assistantMessages.length,
+      totalLatency,
+      transcriptText(ownMessages)
+    ]);
   }
   return '\uFEFF' + rows.map(row => row.map(csv).join(',')).join('\n');
 }
