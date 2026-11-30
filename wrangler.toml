@@ -1,0 +1,11 @@
+name = "research2-material-chat"
+main = "material-chat-worker.js"
+compatibility_date = "2026-11-17"
+workers_dev = true
+
+# Reuse the existing D1 database. This Worker writes only r2mc_* tables,
+# so it does not alter Research One tables or records.
+[[d1_databases]]
+binding = "DB"
+database_name = "research1-data"
+database_id = "d5979bec-ae2d-4f0c-8472-a3b45cdc42f7"
