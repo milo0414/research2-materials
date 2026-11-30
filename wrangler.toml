@@ -1,10 +1,16 @@
-name = "research2-material-chat"
+name = "research2-materials"
 main = "material-chat-worker.js"
 compatibility_date = "2026-11-17"
 workers_dev = true
 
-# Reuse the existing D1 database. This Worker writes only r2mc_* tables,
-# so it does not alter Research One tables or records.
+# Keep dashboard-managed variables during GitHub-triggered deployments.
+keep_vars = true
+
+# Public API endpoint; safe to keep in the repository.
+[vars]
+BAILIAN_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+
+# Reuse the existing D1 database. This Worker writes only r2mc_* tables.
 [[d1_databases]]
 binding = "DB"
 database_name = "research1-data"
